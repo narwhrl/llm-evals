@@ -134,6 +134,16 @@ float fbm(vec3 p) {
   return sum / max(norm, 1e-4);
 }
 
+// Error function (Abramowitz & Stegun 7.1.26, |error| < 1.5e-7). Used to
+// integrate the disk's Gaussian vertical profile along a chord exactly, so the
+// optical depth does not depend on where the integrator's steps happen to land.
+float erf(float x) {
+  float a = abs(x);
+  float t = 1.0 / (1.0 + 0.3275911 * a);
+  float y = 1.0 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * exp(-a * a);
+  return sign(x) * y;
+}
+
 // ── blackbody colour ───────────────────────────────────────────────────────
 // Tanner Helland's fit of the Planckian locus (sRGB encoded), decoded to
 // linear light and normalised so the brightest channel is 1. Brightness is
@@ -247,10 +257,12 @@ float turbulence(float r, float phi) {
   return clamp(1.0 + (coarse * 1.5 + fine * 0.9 + hair * 0.5 - 1.45) * 4.2, 0.0, 2.6);
 }
 
-// One sample of the slab at q, for a ray with coordinate velocity vq, over a
-// path element ds. Radiative transfer along the chord: source function S,
-// optical depth τ, front-to-back compositing with transmittance.
-void accumulateDisk(vec3 q, vec3 vq, float ds, float camR, inout vec3 acc, inout float trans) {
+// One sample of the slab at q, for a ray with coordinate velocity vq. The
+// column argument is the path integral of the vertical Gaussian over the
+// sub-chord, so the optical depth is exact in the vertical direction.
+// Radiative transfer along the chord: source function S, optical depth tau,
+// front-to-back compositing.
+void accumulateDisk(vec3 q, vec3 vq, float column, float camR, inout vec3 acc, inout float trans) {
   float r = length(q.xz);
   if (r <= uDiskInner || r >= uDiskOuter) return;
   float x = r / uDiskInner;
@@ -259,10 +271,9 @@ void accumulateDisk(vec3 q, vec3 vq, float ds, float camR, inout vec3 acc, inout
   float prof = smoothstep(uDiskInner, uDiskInner * 1.06, r)
              * (1.0 - smoothstep(uDiskOuter * 0.55, uDiskOuter, r))
              * pow(x, -0.35);
-  float wy = exp(-(q.y * q.y) / (uDiskHalfThickness * uDiskHalfThickness));
   float phi = atan(q.z, q.x);
   float turb = turbulence(r, phi);
-  float dens = prof * wy * mix(1.0, turb, uTurbAmp);
+  float dens = prof * mix(1.0, turb, uTurbAmp);
   if (dens < 1e-5) return;
 
   // Shakura–Sunyaev temperature profile, normalised so the peak is uDiskTemp.
@@ -289,7 +300,7 @@ void accumulateDisk(vec3 q, vec3 vq, float ds, float camR, inout vec3 acc, inout
   // beaming (approaching side brighter, receding side dimmer).
   vec3 source = blackbody(tObs) * (pow(tObs / uDiskTemp, 2.0) * uDiskIntensity);
 
-  float tau = uDiskOpacity * dens * ds;
+  float tau = uDiskOpacity * dens * column;
   float a = 1.0 - exp(-tau);
   float w = trans * a;
   acc += w * source;
@@ -382,12 +393,15 @@ void main() {
     rk4(pos, vel, stepSize(r), L2);
     steps++;
 
-    // Disk slab |y| ≤ hs: clip the step to the chord and sample it. Crossings
-    // are composited in path order, which is what stacks the secondary and
-    // higher-order images on top of the primary one.
+    // Disk slab |y| ≤ hs: clip the step to the chord and sample it. The test is
+    // on the segment's y-range, not on its endpoints: with a step much longer
+    // than the slab, a ray can jump clean over it between two endpoints that
+    // are both outside, which would silently drop the crossing.
     bool wasInside = inside;
     inside = abs(pos.y) < hs;
-    if (abs(p0.y) < hs || abs(pos.y) < hs) {
+    float yMin = min(p0.y, pos.y);
+    float yMax = max(p0.y, pos.y);
+    if (yMax >= -hs && yMin <= hs) {
       float s0 = 0.0;
       float s1 = 1.0;
       float dy = pos.y - p0.y;
@@ -399,11 +413,24 @@ void main() {
       }
       if (s1 > s0) {
         if (!wasInside) gCross++;
-        float ds = length(pos - p0) * (s1 - s0) / float(uDiskSamples);
+        // Split the chord into sub-chords and integrate the vertical Gaussian
+        // exp(-(y/H)²) over each one exactly. Point-sampling it instead would
+        // make the brightness depend on where the step boundaries land, which
+        // shows up as banding when the step is much longer than the slab.
+        float segLen = length(pos - p0);
+        float slope = abs(pos.y - p0.y) / max(segLen, 1e-6);   // |dy/ds| along the chord
+        float n = float(uDiskSamples);
+        float h = uDiskHalfThickness;
         for (int k = 0; k < 8; k++) {
           if (k >= uDiskSamples) break;
-          float s = s0 + (s1 - s0) * (float(k) + 0.5) / float(uDiskSamples);
-          accumulateDisk(mix(p0, pos, s), mix(v0, vel, s), ds, camR, acc, trans);
+          float sa = s0 + (s1 - s0) * float(k) / n;
+          float sb = s0 + (s1 - s0) * (float(k) + 1.0) / n;
+          float ya = mix(p0.y, pos.y, sa);
+          float yb = mix(p0.y, pos.y, sb);
+          float column = 0.5 * 1.7724539 * h / max(slope, 1e-4)
+                       * abs(erf(yb / h) - erf(ya / h));
+          float sm = 0.5 * (sa + sb);
+          accumulateDisk(mix(p0, pos, sm), mix(v0, vel, sm), column, camR, acc, trans);
         }
       }
     }

@@ -5,7 +5,7 @@
 | 项目 | 值 |
 | --- | --- |
 | 完整模型标识 | `minimax-m4:max` |
-| 实际运行客户端 | **omp**（omp CLI 编码代理运行时；工具集 `read`/`bash`/`edit`/`write`/`eval`/`todo` 等）。视觉验收使用该运行时的 `eval` → `browser`（受管 Chromium 窗口）。操作者提到的 `/ego-browser` 技能在本环境中不存在，因此未使用；若必须以 ego-browser 会话复验，请告知，我会重跑视觉验收。 |
+| 实际运行客户端 | **omp**（omp CLI 编码代理运行时；工具集 `read`/`bash`/`edit`/`write`/`eval`/`todo` 等）。浏览器验收先后用了两个客户端：omp 的 `eval` → `browser`（受管 Chromium）与操作者指定的 **ego-browser**（Ego Lite v2.2.1，`ego-browser nodejs` 脚本驱动用户浏览器会话）。 |
 | 起始 `main` commit SHA | `77634cacab5cb5e5f725e861d1c53052a16f0b9a` |
 | 隔离 run 根目录 | `C:/Users/narwhrl/workspace/llm-runs/gargantua-schwarzschild-raytracer/minimax-m4`（`git rev-parse --show-toplevel` 与 `git rev-parse HEAD` 均已核对，基线相符） |
 | Node / npm | v24.21.0 / 11.19.0 |
@@ -19,7 +19,7 @@
 | --- | --- | --- |
 | `npm install` | 0 | `added 21 packages in 35s` |
 | `npm run vendor:three` | 0 | 拷贝 `three.module.js` / `three.core.js` / `OrbitControls.js` / `LICENSE`，打印各自 sha256，并重写 `vendor/README.md` |
-| `npx vite build`（多次迭代，最终一次在 `npm ci` 之后） | 0 | `dist/index.html 0.99 kB`、`dist/assets/index-BB2gP9oS.css 4.96 kB`、`dist/assets/index-Bzs2izfr.js 817.31 kB (gzip 222.31 kB)`，`built in 234ms` |
+| `npx vite build`（多次迭代；最终一次在 shader 修复与 `npm ci` 之后） | 0 | `dist/index.html 0.99 kB`、`dist/assets/index-BB2gP9oS.css 4.96 kB`、`dist/assets/index-DA7csxL0.js 818.71 kB (gzip 222.89 kB)`，`built in 162ms` |
 | `npx vite build --base /gargantua/ --outDir dist-base` | 0 | 产物 `dist-base/`，`index.html` 引用 `/gargantua/assets/…`（默认构建引用 `./assets/…`） |
 | `npm run preview` | 0（ready） | 静态预览 `dist/`，`http://127.0.0.1:4173/` |
 | `npx vite preview --outDir dist-base --base /gargantua/ --host 127.0.0.1 --port 4174 --strictPort --bypass-lock` | 0（ready） | 子路径预览 `http://127.0.0.1:4174/gargantua/`（Vite 8 对同一项目只允许一个 preview 进程，需 `--bypass-lock`） |
@@ -82,6 +82,32 @@
   渲染恢复（时间 `13.306 → 14.225`），`ready` 与 `dataset.gargantuaReady` 保持为真，
   丢失前设置的 `盘温度 8000 K` 等状态完整保留，画面与丢失前一致；**0 控制台错误**，未刷新页面。
 
+### ego-browser 视觉验收（操作者指定的客户端，Ego Lite v2.2.1）
+
+在上述 omp 浏览器验收之外，按操作者要求用 `ego-browser nodejs` 脚本在用户浏览器会话中重做了视觉验收
+（截图经 `page.cdp("Page.captureScreenshot", …, { timeout: 90000 })` 取得，见下方说明）：
+
+- 桌面 1440×900 首屏：`ready=true`、`dataset.gargantuaReady="true"`、High 档内部 `1224×765`、59 FPS；
+  画面完整呈现视界、光子环、近侧盘带、远侧拱形与下方二次像弧；HUD 徽标为
+  「质量 High / 调试 0 · 最终合成 / Gargantua / 镜头播放中」。
+- 截图契约 URL：HUD 元素数 0、`time` 冻结在 12.5（1.5 s 后不变）、镜头循环暂停；
+  间隔 1.5 s 的两张整屏截图 sha256 相同（`4288df3305a3f0ac…`）。修复前的同一契约 URL 在 omp 浏览器与
+  ego-browser 上得到**完全相同**的哈希 `d23669867b0c7c57…`，即冻结后画面跨会话确定。
+- 控制台：仅出现 2 条来自用户浏览器已安装扩展 `KISS-Translator` 的 `info` 日志，应用自身
+  **0 error / 0 exception / 0 warning**。
+- 移动端 390×844 @2x + 触摸：画布 `585×1266`、内部 `497×1076`、59 FPS、HUD 默认收起；
+  `Input.dispatchTouchEvent` 拖拽后 `az 9.52→-11.43`、`pitch 4.17→20.61`、`manualCamera=true`、循环暂停；
+  抽屉展开为 390×543 的底部面板。
+- WebGL 上下文丢失 / 恢复：丢失后 `contextLost=true`、`gl.isContextLost()=true`、显示提示、模拟时间冻结
+  （`0.75` 持续 0.9 s 不变）；`restoreContext()` 后提示消失、时间继续推进（`2.552`）、
+  `ready` 与 `dataset` 保持为真、59 FPS，未刷新页面。
+- **本次验收发现并修复的问题**（操作者指出顶部俯视视图异常）：极向俯视时盘面出现黑色条带与同心环缺口。
+  根因有两个：① 盘板求交只判断步的端点，步长（约 0.6 rₛ）远大于板厚时整步跨过薄板会漏掉穿越；
+  ② 垂直高斯轮廓按点采样，光学厚度随积分步长相位变化。已改为按线段 y 区间求交 +
+  用 erf 沿子弦解析积分垂直轮廓，并相应把「盘光学厚度」默认值由 12 调到 30（上限 80）。
+  修复后极向视图无条带、无缺口（调试视图 3 显示一次像完整覆盖整个盘面），Edge-On 与 Photon Ring
+  预设、默认视图、调试 3/4/5 均已重新截图确认。
+
 ### 开发服务器
 
 `npm run dev` 下同样 `ready=true`、59 FPS、0 错误 / 0 警告。
@@ -90,26 +116,28 @@
 
 - 竖屏下垂直视场角会被放大以保持水平覆盖，此时 FOV 滑块不是字面垂直视场角（横屏为恒等）。
 - 盘面亮度为 $(T_{\text{obs}}/T_{\text{peak}})^2$ 的风格化压缩（完整热光度为 $g^4$）；湍流为程序化噪声
-  而非磁流体模拟；盘面按薄板 + 高斯垂直分布处理，阶次统计的是进入盘板的次数。
+  而非磁流体模拟；盘面按薄板 + 高斯垂直分布处理，垂直方向解析积分、径向与角向按 `diskSamples` 离散，
+  阶次统计的是进入盘板的次数。
 - 无时间性抗锯齿；Standard 档 62% 内部分辨率放大后偏软。
 - 默认步数预算下可分辨到三次像；四次及以上高阶像仅在更薄盘 / 更高档位出现。
 - 动态分辨率只降不升，且在 `capture=1` 下关闭。
 - `R` 重置不改变 HUD 的显隐 / 折叠 / 页签状态。
 - 氛围音仅验证了切换与无报错，未在真实声卡上做听感验证。
-- 只在 Chromium（omp 受管窗口，真实 GPU）上验证；未测 Firefox / Safari，未用真实手机设备
-  （移动端为 CDP 视口 + 触摸事件模拟）。
-- 验收用的浏览器是 omp 运行时共享的受管 Chromium 窗口，不是全新独立 profile。
+- 只在 Chromium（omp 受管窗口 + ego-browser 的用户浏览器会话，均为真实 GPU）上验证；未测 Firefox / Safari，
+  未用真实手机设备（移动端为 CDP 视口 + 触摸事件模拟）。
+- 验收用的浏览器是 omp 运行时共享的受管 Chromium 窗口与用户的 Ego Lite 浏览器会话，都不是全新独立 profile。
+- ego-browser 的 `page.screenshot()` 在本机 15 s 内不返回（连 `data:text/html` 空白页也复现），
+  因此截图改用 `page.cdp("Page.captureScreenshot", { format: "png" }, { timeout: 90000 })`，
+  该调用在约 1–2 s 内返回；这是 ego-browser 侧的限制，不影响页面本身。
 
 ## 需要人工介入的事项
 
-1. **确认运行客户端名称**：RESULTS 中记录为 `omp`；若评测要求填写其他客户端名（如 Codex CLI / Claude Code），
-   请告知后修正。
-2. **视觉验收工具**：操作者指定的 `/ego-browser` 在本环境不可用，已改用 omp 的 `eval` 浏览器完成全部
-   浏览器验收；如需在 ego-browser 会话中复验，请提供该技能或确认本次替代可接受。
-3. **审美判断**：默认配色（盘温 3600 K、发射强度 1.2、Bloom 0.6/0.85、曝光 1.0）为本人调校结果，
-   目标是贴近《星际穿越》卡冈图雅的暖金色盘面；如需更亮/更冷或更对称（更低 `轨道速度倍率`），
+1. **确认运行客户端名称**：RESULTS 中记录为 `omp`（浏览器验收另用 `ego-browser`）；若评测要求填写其他
+   客户端名（如 Codex CLI / Claude Code），请告知后修正。
+2. **审美判断**：默认配色（盘温 3600 K、发射强度 1.2、盘光学厚度 30、Bloom 0.6/0.85、曝光 1.0）为本人
+   调校结果，目标是贴近《星际穿越》卡冈图雅的暖金色盘面；如需更亮/更冷或更对称（更低 `轨道速度倍率`），
    可直接在 HUD「参数」页调整并会持久化。
-4. **音频听感**：如需交付氛围音的听感结论，需在有声卡的环境人工确认。
+3. **音频听感**：如需交付氛围音的听感结论，需在有声卡的环境人工确认。
 
 ## 复现方式
 

@@ -79,7 +79,7 @@ export const PARAM_SPECS = [
   { key: 'diskHalfThickness', group: 'disk', label: '盘半厚度', unit: ' rₛ', min: 0.01, max: 0.6, step: 0.005, def: 0.06 },
   { key: 'diskTemp', group: 'disk', label: '盘温度', unit: ' K', min: 2000, max: 20000, step: 50, def: 3600 },
   { key: 'diskIntensity', group: 'disk', label: '盘发射强度', unit: '', min: 0, max: 8, step: 0.05, def: 1.2 },
-  { key: 'diskOpacity', group: 'disk', label: '盘光学厚度', unit: '', min: 0.5, max: 40, step: 0.5, def: 12 },
+  { key: 'diskOpacity', group: 'disk', label: '盘光学厚度', unit: '', min: 0.5, max: 80, step: 0.5, def: 30 },
   { key: 'orbitSpeed', group: 'disk', label: '轨道速度倍率', unit: '×', min: 0, max: 1.5, step: 0.01, def: 0.8 },
   { key: 'turbAmp', group: 'disk', label: '湍流幅度', unit: '', min: 0, max: 1, step: 0.01, def: 0.7 },
   { key: 'turbSpeed', group: 'disk', label: '湍流速度', unit: '×', min: 0, max: 4, step: 0.05, def: 1 },
