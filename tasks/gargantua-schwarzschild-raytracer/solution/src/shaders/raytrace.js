@@ -236,18 +236,30 @@ int   gOrder = 0;      // highest order that actually contributed light
 // local Keplerian angular velocity for one period and then hands over, so the
 // pattern keeps winding without ever stretching to infinity. A log-spiral
 // coordinate stretches the noise along the orbit into streaks.
+//
+// Rate: Ω = sqrt(M/r³) (r_s = c = 1) × uTurbSpeed × ROT_SCALE. In geometric
+// units the inner edge needs ~46 time units per orbit, which reads as a frozen
+// disk at 60 fps, so the disk's clock deliberately runs faster than the ray
+// clock; ROT_SCALE is the visual time compression. Direction: the pattern
+// orbits the way the Doppler beaming assumes (phihat in accumulateDisk), and
+// the spiral is trailing (outer parts lag) so the shear keeps winding the arms
+// up instead of unwinding them. The shear per phase is Ω·period, independent
+// of the slider, so changing the speed does not change how streaky it looks.
+const float ROT_SCALE = 8.0;
 float turbulence(float r, float phi) {
-  float omega = sqrt(0.5 / (r * r * r));           // Ω = sqrt(M/r³), r_s = 1
-  float period = 7.0 / max(uTurbSpeed, 0.02);
+  float omega = sqrt(0.5 / (r * r * r)) * uTurbSpeed * ROT_SCALE;   // Ω = sqrt(M/r³) × speed
+  float period = 5.0 / max(uTurbSpeed, 0.02);
   float tt = uTime / period;
   float p0 = fract(tt);
   float p1 = fract(tt + 0.5);
   float w = abs(2.0 * p0 - 1.0);
-  float ang0 = phi - omega * period * (p0 - 0.5);
-  float ang1 = phi - omega * period * (p1 - 0.5);
+  float ang0 = phi + omega * period * (p0 - 0.5);
+  float ang1 = phi + omega * period * (p1 - 0.5);
   float k = sqrt(r);
-  float spiral = 2.2 * log(r);
-  float evolve = uTime * 0.11 * min(uTurbSpeed, 3.0);
+  float spiral = -2.2 * log(r);
+  // Slow evolution of the noise itself: fast enough to keep the streaks alive,
+  // slow enough that the eye can track a feature across several seconds.
+  float evolve = uTime * 0.04 * min(uTurbSpeed, 3.0);
   vec3 c0 = vec3(k * cos(ang0 + spiral), k * sin(ang0 + spiral), evolve);
   vec3 c1 = vec3(k * cos(ang1 + spiral), k * sin(ang1 + spiral), evolve + 31.0);
   float coarse = mix(fbm(c0 * 1.35), fbm(c1 * 1.35), w);
