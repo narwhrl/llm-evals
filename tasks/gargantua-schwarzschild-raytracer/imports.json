@@ -157,6 +157,18 @@
       "archiveTag": "candidate/gargantua-schwarzschild-raytracer/swe-2-1-xhigh",
       "destination": "tasks/gargantua-schwarzschild-raytracer/solutions/swe-2-1-xhigh",
       "resultReport": "tasks/gargantua-schwarzschild-raytracer/solutions/swe-2-1-xhigh/RESULTS.md"
+    },
+    {
+      "candidateId": "minimax-m4",
+      "harness": "omp",
+      "baselineMain": "77634cacab5cb5e5f725e861d1c53052a16f0b9a",
+      "inputTree": "4be6a8145d569c0e17555c7567b691d4aab01f44",
+      "sourceRef": "run:../llm-runs/gargantua-schwarzschild-raytracer/minimax-m4",
+      "sourceCommit": "e2197390ea7a5c1aa5619d04d8f8079bb2a32c29",
+      "sourceTree": "274c7d79bccfb1c8c504630eac485f9f384e9186",
+      "archiveTag": "candidate/gargantua-schwarzschild-raytracer/minimax-m4",
+      "destination": "tasks/gargantua-schwarzschild-raytracer/solutions/minimax-m4",
+      "resultReport": "tasks/gargantua-schwarzschild-raytracer/solutions/minimax-m4/RESULTS.md"
     }
   ]
 }
