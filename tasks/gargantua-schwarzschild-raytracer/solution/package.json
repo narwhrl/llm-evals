@@ -1,0 +1,22 @@
+{
+  "name": "gargantua-schwarzschild-raytracer",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "GARGANTUA — interactive Schwarzschild black hole raytracer (React + Vite + vendored Three.js)",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4173 --strictPort",
+    "vendor:three": "node scripts/vendor-three.mjs"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "6.3.1",
+    "three": "0.187.0",
+    "vite": "8.4.1"
+  }
+}
