@@ -59,7 +59,7 @@ npm run vendor:three
 | 背景 | 逃逸方向加弱场尾项修正 $\alpha=(r_s/b)(1-\cos\psi)$ 得到渐近方向，再查程序化天空（两层哈希星点 + fbm 银河带/尘埃带） |
 | 吸积盘 | 厚度为 $2H$ 的盘板（$|y|\le 2.5H$）：每步用**线段的 y 区间**判断是否与板相交（端点都在板外、整步跨过薄板的情况也不会漏），裁剪出弦后按 `diskSamples` 拆成子弦，垂直方向的高斯轮廓 $\exp(-(y/H)^2)$ 用 erf 沿子弦**解析积分**得到柱密度（与积分步长的相位无关，不会出现条带），再沿路径顺序做辐射转移（源函数 + 光学厚度 + 透过率），因此同一条光线会依次叠加一次像、二次像、三次像 |
 | 盘面发射 | Shakura–Sunyaev 温度轮廓（峰值归一到 `diskTemp`）；频率比 $g=\sqrt{1-r_s/r_{\text{em}}}\big/\big[\sqrt{1-r_s/r_{\text{obs}}}\,\gamma(1-v\cos\theta)\big]$（引力红移 × 相对论多普勒，$v$ 为圆轨道测地线速度）；观测色温 $T_{\text{obs}}=gT$，亮度 $\propto (T_{\text{obs}}/T_{\text{peak}})^2$；黑体色用 Tanner Helland 拟合 |
-| 湍流 | 对数螺线坐标下的 fbm，Keplerian 差动旋转 + 双相位交叉淡入（不会无限缠绕），随 `uTime` 演化 |
+| 湍流 | 对数螺线坐标下的 fbm，Keplerian 差动旋转 + 双相位交叉淡入（不会无限缠绕），随 `uTime` 演化。角速度 $\Omega=\sqrt{M/r^3}\times$ `盘面转速` $\times 8$：几何单位下内缘绕一圈要约 46 个时间单位，按 60 fps 播放几乎看不出转动，所以盘面时钟相对光线积分时钟做了 8 倍压缩（`ROT_SCALE`）。图案转向与多普勒增亮一侧一致（逼近观测者的一侧更亮），旋臂为拖曳臂（外侧滞后），剪切持续把旋臂卷紧 |
 
 源码位置：`src/shaders/raytrace.js`（测地线积分、盘面、天空、10 个诊断视图）、
 `src/shaders/post.js`（Bloom 降采样/升采样、ACES、暗角、颗粒、色散）、`src/engine.js`（渲染管线、
@@ -81,7 +81,7 @@ npm run vendor:three
 ## 参数控件（23 项，均实际生效）
 
 相机与时间：视场角 FOV、相机距离、相机方位角、相机俯仰角、时间倍率
-吸积盘：盘内半径、盘外半径、盘半厚度、盘温度、盘发射强度、盘光学厚度、轨道速度倍率、湍流幅度、湍流速度
+吸积盘：盘内半径、盘外半径、盘半厚度、盘温度、盘发射强度、盘光学厚度、轨道速度倍率、湍流幅度、盘面转速
 背景星空：恒星密度、恒星亮度、银河亮度
 后处理：Bloom 强度、Bloom 阈值、曝光度、暗角强度、胶片颗粒强度、色散强度
 
@@ -117,7 +117,8 @@ npm run vendor:three
 ```
 
 - `capture=1`：关闭镜头循环与非确定性推进，用 `time`（有限非负秒，缺省 0）冻结模拟时间，关闭音频，
-  并停止写入 `localStorage`。
+  并停止写入 `localStorage`。同时**忽略已持久化的状态**，只渲染默认值 + URL 覆盖，
+  这样同一 URL 在任何机器、任何 profile 上都得到同一张图。
 - `quality` ∈ {`standard`,`high`,`cinematic`}；`preset` ∈ 0–3；`debug` ∈ 0–9；`hud` ∈ {0,1}。
 - shader 编译完成、首次渲染完成且 URL 状态生效后设置
   `document.documentElement.dataset.gargantuaReady = "true"`，并暴露 `window.__GARGANTUA__`：

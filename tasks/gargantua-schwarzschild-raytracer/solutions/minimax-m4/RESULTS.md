@@ -19,7 +19,7 @@
 | --- | --- | --- |
 | `npm install` | 0 | `added 21 packages in 35s` |
 | `npm run vendor:three` | 0 | 拷贝 `three.module.js` / `three.core.js` / `OrbitControls.js` / `LICENSE`，打印各自 sha256，并重写 `vendor/README.md` |
-| `npx vite build`（多次迭代；最终一次在 shader 修复与 `npm ci` 之后） | 0 | `dist/index.html 0.99 kB`、`dist/assets/index-BB2gP9oS.css 4.96 kB`、`dist/assets/index-DA7csxL0.js 818.71 kB (gzip 222.89 kB)`，`built in 162ms` |
+| `npx vite build`（多次迭代；最终一次在盘面转动修复与 capture 默认值改动之后） | 0 | `dist/index.html 0.99 kB`、`dist/assets/index-BB2gP9oS.css 4.96 kB`、`dist/assets/index-CH5YrMiw.js 819.56 kB (gzip 223.27 kB)`，`built in 165ms` |
 | `npx vite build --base /gargantua/ --outDir dist-base` | 0 | 产物 `dist-base/`，`index.html` 引用 `/gargantua/assets/…`（默认构建引用 `./assets/…`） |
 | `npm run preview` | 0（ready） | 静态预览 `dist/`，`http://127.0.0.1:4173/` |
 | `npx vite preview --outDir dist-base --base /gargantua/ --host 127.0.0.1 --port 4174 --strictPort --bypass-lock` | 0（ready） | 子路径预览 `http://127.0.0.1:4174/gargantua/`（Vite 8 对同一项目只允许一个 preview 进程，需 `--bypass-lock`） |
@@ -54,8 +54,11 @@
 ### 截图自动化契约
 
 - `?capture=1&quality=high&preset=0&debug=0&time=12.5&hud=0`：`ready=true`，HUD 元素数 0，
-  `time` 固定为 `12.5`（1.2 s 后仍为 12.5），镜头循环暂停；间隔 1.2 s 的两次整屏截图
-  sha256 完全一致（`d23669867b0c7c57…`），即冻结后画面确定。
+  `time` 固定为 `12.5`（1.5 s 后仍为 12.5），镜头循环暂停；间隔 1.5 s 的两次整屏截图
+  sha256 完全一致（`e5aa154411b441a9…`），即冻结后画面确定。
+- capture 模式**忽略已持久化的状态**：在同一个「脏」profile 上（持久化为 `preset=1 / Cinematic /
+  盘光学厚度 12`）访问契约 URL，状态为 `preset=0 / high / 盘光学厚度 30 / pitch 3 / distance 28`，
+  即默认值 + URL 覆盖；访问结束后再回到普通 URL，持久化内容未被覆盖（仍为 `preset=1 / Cinematic / 12`）。
 - `preset=1/2/3` 在 capture 下同样就绪并应用。
 - 非法参数 `?capture=1&quality=ultra&preset=9&debug=42&hud=2&time=-5`：回退为
   `quality=high preset=0 debug=0 hud=可见 time=0`，`ready=true`，**无异常、无黑屏**。
@@ -64,6 +67,32 @@
   `getState()` 返回冻结对象；`ready` 为只读 getter。
 - `--base /gargantua/` 产物在 `/gargantua/` 子路径下预览：`ready=true`，0 错误。
 - 氛围音：`M` → `audio=true`，再按 `M` → `audio=false`，0 错误（未出现自动播放错误）。
+
+### 吸积盘转动（操作者反馈「看着没有在转」后修复并实测）
+
+- 根因：角速度直接取几何单位的开普勒值 $\Omega=\sqrt{M/r^3}$，内缘绕一圈约 46 个时间单位、
+  $r=8$ 处约 1.8°/s（屏幕上约 8 px/s），60 fps 下几乎看不出；「湍流速度」滑块只改双相位交叉淡入的
+  周期，**不改变角速度**；同时细层噪声的演化速率（0.11/s）比平移更显眼，图案看起来在「沸腾」而不是在转。
+- 修复：$\Omega=\sqrt{M/r^3}\times$ `盘面转速` $\times 8$（`ROT_SCALE`，盘面时钟相对光线积分时钟压缩 8 倍，
+  默认 1× 时内缘约 5.8 s 一圈、$r=8$ 约 25 s 一圈）；相位周期改为 `5 / 转速`（每相位剪切量与滑块无关，
+  调速不改变条纹观感）；图案转向改为与多普勒增亮一侧一致（此前相反：亮侧本应是逼近侧）；
+  旋臂改为拖曳臂（外侧滞后）；噪声演化速率 0.11 → 0.04，让眼睛能跟踪同一个特征数秒。
+- 实测（Polar Crown，capture 模式冻结时间，`gl.readPixels` 读画布像素，在 4 个图像半径上沿圆周取亮度
+  剖面、去趋势后做循环互相关求角位移；t=12.5→13.0→13.5）：
+
+  | 图像半径 | 角速度 | 两个 0.5 s 区间 |
+  | --- | --- | --- |
+  | 162 px | 42.5°/s | 一致 |
+  | 189 px | 32°/s | 一致 |
+  | 216 px | 26°/s | 一致 |
+  | 243 px | 21°/s | 一致 |
+
+  随半径单调下降（差动旋转），方向为屏幕逆时针，与「左侧（逼近侧）更亮」的多普勒不对称一致。
+  135 px 落在阴影内，剖面无意义，未计入。
+- 目视：preset 2 与 preset 0 在 t=12.5 / 13.5 / 14.5 的三帧并排（`shots/rot-*.png`，未提交），
+  旋臂与近侧盘带条纹有明确位移。
+- 未做：没有录像，主观「转动观感」只有截图序列与像素测量支撑；8 倍压缩是本人取值，
+  可用「盘面转速」滑块（0–4×）调整。
 
 ### 移动端 390×844，deviceScaleFactor 2，触摸
 
@@ -85,7 +114,9 @@
 ### ego-browser 视觉验收（操作者指定的客户端，Ego Lite v2.2.1）
 
 在上述 omp 浏览器验收之外，按操作者要求用 `ego-browser nodejs` 脚本在用户浏览器会话中重做了视觉验收
-（截图经 `page.cdp("Page.captureScreenshot", …, { timeout: 90000 })` 取得，见下方说明）：
+（截图经 `page.cdp("Page.captureScreenshot", …, { timeout: 90000 })` 取得，见下方说明）。
+本节数字采集于「盘面转动」修复之前的提交；最终构建在 omp 浏览器中重新验收（见上），
+并在本节末尾补了一次 ego-browser 复核：
 
 - 桌面 1440×900 首屏：`ready=true`、`dataset.gargantuaReady="true"`、High 档内部 `1224×765`、59 FPS；
   画面完整呈现视界、光子环、近侧盘带、远侧拱形与下方二次像弧；HUD 徽标为
@@ -107,6 +138,10 @@
   用 erf 沿子弦解析积分垂直轮廓，并相应把「盘光学厚度」默认值由 12 调到 30（上限 80）。
   修复后极向视图无条带、无缺口（调试视图 3 显示一次像完整覆盖整个盘面），Edge-On 与 Photon Ring
   预设、默认视图、调试 3/4/5 均已重新截图确认。
+- **最终构建复核**（盘面转动修复之后）：契约 URL 在 ego-browser 上 `ready=true`、`time=12.5`、
+  HUD 元素 0、`盘光学厚度 30`（忽略脏 profile）、59 FPS；间隔 1.5 s 的两张截图 sha256 相同，且与
+  omp 浏览器得到的 `e5aa154411b441a9…` **完全一致**（跨浏览器确定）；preset 2 / preset 0 在
+  t=12.5 与 14.5 的两帧可见旋臂与近侧条纹位移。
 
 ### 开发服务器
 
@@ -118,6 +153,8 @@
 - 盘面亮度为 $(T_{\text{obs}}/T_{\text{peak}})^2$ 的风格化压缩（完整热光度为 $g^4$）；湍流为程序化噪声
   而非磁流体模拟；盘面按薄板 + 高斯垂直分布处理，垂直方向解析积分、径向与角向按 `diskSamples` 离散，
   阶次统计的是进入盘板的次数。
+- 盘面转动速度不是物理时间尺度：$\Omega$ 在开普勒值上乘了 8 倍视觉压缩（`ROT_SCALE`），
+  否则 60 fps 下看不出转动；`盘面转速` 滑块为 0 时盘面冻结（此时双相位淡入周期趋于无穷，图案不再更替）。
 - 无时间性抗锯齿；Standard 档 62% 内部分辨率放大后偏软。
 - 默认步数预算下可分辨到三次像；四次及以上高阶像仅在更薄盘 / 更高档位出现。
 - 动态分辨率只降不升，且在 `capture=1` 下关闭。

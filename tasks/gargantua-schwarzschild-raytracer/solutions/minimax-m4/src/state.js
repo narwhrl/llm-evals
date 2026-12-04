@@ -82,7 +82,7 @@ export const PARAM_SPECS = [
   { key: 'diskOpacity', group: 'disk', label: '盘光学厚度', unit: '', min: 0.5, max: 80, step: 0.5, def: 30 },
   { key: 'orbitSpeed', group: 'disk', label: '轨道速度倍率', unit: '×', min: 0, max: 1.5, step: 0.01, def: 0.8 },
   { key: 'turbAmp', group: 'disk', label: '湍流幅度', unit: '', min: 0, max: 1, step: 0.01, def: 0.7 },
-  { key: 'turbSpeed', group: 'disk', label: '湍流速度', unit: '×', min: 0, max: 4, step: 0.05, def: 1 },
+  { key: 'turbSpeed', group: 'disk', label: '盘面转速', unit: '×', min: 0, max: 4, step: 0.05, def: 1 },
 
   { key: 'starDensity', group: 'sky', label: '恒星密度', unit: '', min: 0, max: 1, step: 0.01, def: 0.3 },
   { key: 'starBright', group: 'sky', label: '恒星亮度', unit: '×', min: 0, max: 4, step: 0.05, def: 1.2 },
@@ -434,7 +434,10 @@ export const store = {
 
   /** Apply persisted + URL state once, before the first frame. */
   hydrate(persisted, url) {
-    const next = sanitizeState(persisted);
+    // The capture contract has to give the same picture on every machine, so it
+    // ignores whatever the profile has persisted and renders the defaults plus
+    // the query string. Normal visits still resume the user's last state.
+    const next = sanitizeState(url && url.capture ? null : persisted);
     state.quality = next.quality;
     state.preset = next.preset;
     state.manualCamera = next.manualCamera;
