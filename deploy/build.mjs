@@ -299,6 +299,7 @@ const VENDORS = [
   ["minimax", "MiniMax", "MiniMax"],
   ["muse", "Meta", "Muse"],
   ["qoduck", "Stealth", "Qoduck"],
+  ["subq", "Stealth", "SubQ"],
   ["swe", "Cognition", "SWE", "-"],
 ];
 // 不符合 <model-id>[-<effort>] 约定的历史候选 id。
