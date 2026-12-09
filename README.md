@@ -14,6 +14,7 @@ This repository compares coding models under the same task, context, tools, and 
 
 | Task | Inputs | Archive |
 | --- | --- | --- |
+| `blizzard-fishing-port-diorama` | [`tasks/blizzard-fishing-port-diorama/`](tasks/blizzard-fishing-port-diorama/) | `llm/blizzard-fishing-port-diorama` |
 | `cs-pvp-diorama` | [`tasks/cs-pvp-diorama/`](tasks/cs-pvp-diorama/) | `llm/cs-pvp-diorama` |
 | `gaming-room-timeline` | [`tasks/gaming-room-timeline/`](tasks/gaming-room-timeline/) | `llm/gaming-room-timeline` |
 | `gargantua-schwarzschild-raytracer` | [`tasks/gargantua-schwarzschild-raytracer/`](tasks/gargantua-schwarzschild-raytracer/) | `llm/gargantua-schwarzschild-raytracer` |
