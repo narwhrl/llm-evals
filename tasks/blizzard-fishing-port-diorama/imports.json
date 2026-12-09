@@ -13,6 +13,18 @@
       "archiveTag": "candidate/blizzard-fishing-port-diorama/muse-ember-1.1-max",
       "destination": "tasks/blizzard-fishing-port-diorama/solutions/muse-ember-1.1-max",
       "resultReport": "tasks/blizzard-fishing-port-diorama/solutions/muse-ember-1.1-max/RESULTS.md"
+    },
+    {
+      "candidateId": "subq-savant-1.4-max",
+      "harness": "pi",
+      "baselineMain": "9d69fc321dd0bf06a9230eb616f9c6eda8cc6b32",
+      "inputTree": "a45872f734862125a77573e521752e92fe690720",
+      "sourceRef": "run:../llm-runs/blizzard-fishing-port-diorama/subq-savant-1.4-max",
+      "sourceCommit": "011daac10d7da798216436778ec4c23513de6982",
+      "sourceTree": "6a9ef4bfff3a7f9c4925a1e3c58b595988ac596c",
+      "archiveTag": "candidate/blizzard-fishing-port-diorama/subq-savant-1.4-max",
+      "destination": "tasks/blizzard-fishing-port-diorama/solutions/subq-savant-1.4-max",
+      "resultReport": "tasks/blizzard-fishing-port-diorama/solutions/subq-savant-1.4-max/RESULTS.md"
     }
   ]
 }
