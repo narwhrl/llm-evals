@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "taskId": "blizzard-fishing-port-diorama",
+  "candidates": [
+    {
+      "candidateId": "muse-ember-1.1-max",
+      "harness": "OpenCode",
+      "baselineMain": "9d69fc321dd0bf06a9230eb616f9c6eda8cc6b32",
+      "inputTree": "a45872f734862125a77573e521752e92fe690720",
+      "sourceRef": "run:../llm-runs/blizzard-fishing-port-diorama/muse-ember-1.1-max",
+      "sourceCommit": "8e15b7bc386dfa7007e73cc618f06cab72036b51",
+      "sourceTree": "74155bb4af6f685f2b737c9e23d7f68ae66334e3",
+      "archiveTag": "candidate/blizzard-fishing-port-diorama/muse-ember-1.1-max",
+      "destination": "tasks/blizzard-fishing-port-diorama/solutions/muse-ember-1.1-max",
+      "resultReport": "tasks/blizzard-fishing-port-diorama/solutions/muse-ember-1.1-max/RESULTS.md"
+    }
+  ]
+}
