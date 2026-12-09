@@ -144,9 +144,10 @@ function loadArchive() {
       if (!file.startsWith(root)) continue;
       const [model, ...rest] = file.slice(root.length).split("/");
       if (!/^[a-z0-9][a-z0-9.-]*$/.test(model)) continue;
-      if (!candidates.has(model)) candidates.set(model, { hasPackage: false, hasReport: false });
+      if (!candidates.has(model)) candidates.set(model, { hasPackage: false, hasHtml: false, hasReport: false });
       const path = rest.join("/");
       if (path === "package.json") candidates.get(model).hasPackage = true;
+      if (path === "index.html") candidates.get(model).hasHtml = true;
       if (path === "RESULTS.md") candidates.get(model).hasReport = true;
     }
     if (!candidates.size) continue;
@@ -184,7 +185,7 @@ function selectTargets(archive, filter) {
   for (const [task, meta] of archive.tasks) {
     for (const [model, candidate] of meta.candidates) {
       if (filter.length && !filter.includes(`${task}/${model}`)) continue;
-      if (candidate.hasPackage) targets.push({ ref: meta.ref, task, model });
+      if (candidate.hasPackage || candidate.hasHtml) targets.push({ ref: meta.ref, task, model, standalone: !candidate.hasPackage });
       else skipped.push(`${task}/${model}`);
     }
   }
@@ -209,9 +210,21 @@ function dirSize(dir) {
   return { bytes, files };
 }
 
-function buildOne({ ref, task, model }) {
-  const tmp = join(TMP_ROOT, `${task}--${model}`);
+function buildOne({ ref, task, model, standalone }) {
   const outDirs = SITES.map((site) => join(site.dir, task, model));
+  if (standalone) {
+    const source = `${ref}:tasks/${task}/solutions/${model}/index.html`;
+    const html = spawnSync("git", ["cat-file", "blob", source], { cwd: REPO_ROOT, maxBuffer: 25 * 1024 * 1024 });
+    if (html.error || html.status !== 0) throw new Error(`读取 ${source} 失败：${html.error?.message ?? html.stderr.toString().trim()}`);
+    for (const outDir of outDirs) {
+      rmSync(outDir, { recursive: true, force: true });
+      mkdirSync(outDir, { recursive: true });
+      writeFileSync(join(outDir, "index.html"), html.stdout);
+    }
+    return { ref, task, model, ok: true, bytes: html.stdout.length, files: 1 };
+  }
+
+  const tmp = join(TMP_ROOT, `${task}--${model}`);
 
   rmSync(tmp, { recursive: true, force: true });
   for (const outDir of outDirs) {
@@ -1098,7 +1111,7 @@ function renderGallery(published, archive, { generatedAt, failed, skipped, guide
 
   const diagnosticEntries = [
     ...failed.map((entry) => ({ label: `${entry.task}/${entry.model}`, detail: `构建失败：${entry.reason}` })),
-    ...skipped.map((label) => ({ label, detail: "没有 package.json，未构建" })),
+    ...skipped.map((label) => ({ label, detail: "没有 package.json 或独立的 index.html，未构建" })),
   ];
   const diagnostics = diagnosticEntries.length
     ? `<details class="diagnostics">
@@ -1183,7 +1196,7 @@ async function main() {
   const guide = loadRunGuide();
   const { targets, skipped } = selectTargets(archive, filter);
   if (!targets.length) throw new Error("没有找到可构建的候选实现");
-  console.log(`准备构建 ${targets.length} 个候选实现，并发 ${CONCURRENCY}，已跳过 ${skipped.length} 个缺少 package.json 的目录`);
+  console.log(`准备构建 ${targets.length} 个候选实现，并发 ${CONCURRENCY}，已跳过 ${skipped.length} 个缺少入口的目录`);
 
   const results = [];
   let cursor = 0;

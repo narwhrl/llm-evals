@@ -115,7 +115,7 @@ node scripts/runs.mjs new <task-id> <candidate-id> [<candidate-id> ...]
 规则：
 1. 只读写当前目录，不要访问这个目录以外的文件，也不要上网找别人的实现。
 2. 实现全部放在 tasks/<task-id>/solution/。不要改 task.md、README.md、AGENTS.md 或其他共享文件。
-3. 项目要能用 npm install 安装、npm run build 构建，并提交 package-lock.json。构建要接受 Vite 的 --base 和 --outDir 参数，因为作品会部署在 /<task-id>/<candidate-id>/ 这个子路径下。
+3. 按题面交付单文件 HTML 时，将自包含文件保存为 solution/index.html。使用 npm 构建的项目要能用 npm install 安装、npm run build 构建，并提交 package-lock.json。构建要接受 Vite 的 --base 和 --outDir 参数，因为作品会部署在 /<task-id>/<candidate-id>/ 这个子路径下。
 4. 调试时开的 dev server 和浏览器页面，结束前都要关掉。
 5. 在 tasks/<task-id>/solution/RESULTS.md 写明：上面的模型标识；你运行所在的 harness（客户端，如 Codex CLI、Claude Code，不确定就先问开发者，不要猜）；起始 commit（运行 git rev-parse HEAD 得到）；实际运行过的命令和结果；已知限制、失败和需要人工介入的地方。没运行过的不要写成运行过。
 6. 完成后提交一次：git add tasks/<task-id>/solution，提交信息用 "feat: <一句话描述>"。
@@ -166,14 +166,14 @@ Rebuild a subset while iterating; `BUILD_CONCURRENCY` (default `4`) controls how
 node deploy/build.mjs ui-ux-design/kimi-k3 voxel-waterfall/grok-4.6
 ```
 
-To publish a new candidate, import it into and push `llm/<task-id>`, then run the three commands again. The gallery discovers candidate directories with a `package.json` from the remote task branches.
+To publish a new candidate, import it into and push `llm/<task-id>`, then run the three commands again. The gallery discovers candidate directories with a `package.json` or a self-contained `index.html` from the remote task branches.
 
 ### How the Build Works
 
 `deploy/build.mjs`:
 
-1. Fetches `origin` and reads each `llm/<task-id>` branch once: its candidate directories, which of them have a `package.json` and a `RESULTS.md`, and the records in `imports.json`.
-2. Creates a temporary detached worktree under `.worktrees/.deploy-tmp/`, runs `npm ci` (or `npm install` when the candidate has no `package-lock.json`), then builds it once per host: `npm run build -- --base=/<task-id>/<candidate-id>/ --outDir=<repository>/deploy/public/<task-id>/<candidate-id> --emptyOutDir` for the Worker, and the same with `--base=/llm-evals/<task-id>/<candidate-id>/` into `deploy/pages/` for GitHub Pages. It then removes the temporary worktree.
+1. Fetches `origin` and reads each `llm/<task-id>` branch once for candidate entry points, reports, and `imports.json` records.
+2. Publishes a standalone `index.html` directly to both hosts when the candidate has no `package.json`. For npm projects, creates a temporary detached worktree under `.worktrees/.deploy-tmp/`, runs `npm ci` (or `npm install` without a lockfile), then runs `npm run build` once per host with the site's `--base`, `--outDir`, and `--emptyOutDir`. It then removes the temporary worktree.
 3. Removes build output for candidates no longer in the archive, then regenerates `index.html` in `deploy/public/` and `deploy/pages/` from the candidate directories present in each, so a partial rebuild still lists everything that would be deployed. The index links with relative URLs, so the same page works at either host's root. The vendor and model of each candidate come from its ID: `VENDORS` in `build.mjs` maps the first segment of the model ID to a vendor, and `ALIASES` maps historical IDs that do not follow the [candidate ID convention](#candidate-ids). Unrecognized IDs are listed under 未归类 and reported during the build.
 4. Prints a per-candidate summary and exits non-zero if any candidate failed to build.
 
