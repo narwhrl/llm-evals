@@ -25,6 +25,18 @@
       "archiveTag": "candidate/blizzard-fishing-port-diorama/subq-savant-1.4-max",
       "destination": "tasks/blizzard-fishing-port-diorama/solutions/subq-savant-1.4-max",
       "resultReport": "tasks/blizzard-fishing-port-diorama/solutions/subq-savant-1.4-max/RESULTS.md"
+    },
+    {
+      "candidateId": "gpt-6.3-astra-persistent",
+      "harness": "Codex Desktop",
+      "baselineMain": "a289b3311faa0c52b3f8c8b2c3152a1c3b134fbb",
+      "inputTree": "a45872f734862125a77573e521752e92fe690720",
+      "sourceRef": "run:../llm-runs/blizzard-fishing-port-diorama/gpt-6.3-astra-persistent",
+      "sourceCommit": "043cedc140a08c60cc403def632a01339e473016",
+      "sourceTree": "2c8b139160cf9ae974c7b7f6bee6a1a454c65565",
+      "archiveTag": "candidate/blizzard-fishing-port-diorama/gpt-6.3-astra-persistent",
+      "destination": "tasks/blizzard-fishing-port-diorama/solutions/gpt-6.3-astra-persistent",
+      "resultReport": "tasks/blizzard-fishing-port-diorama/solutions/gpt-6.3-astra-persistent/RESULTS.md"
     }
   ]
 }
