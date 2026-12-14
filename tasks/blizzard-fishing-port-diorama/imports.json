@@ -37,6 +37,18 @@
       "archiveTag": "candidate/blizzard-fishing-port-diorama/gpt-6.3-astra-persistent",
       "destination": "tasks/blizzard-fishing-port-diorama/solutions/gpt-6.3-astra-persistent",
       "resultReport": "tasks/blizzard-fishing-port-diorama/solutions/gpt-6.3-astra-persistent/RESULTS.md"
+    },
+    {
+      "candidateId": "deepseek-v4.1-flash-1214-max",
+      "harness": "omp",
+      "baselineMain": "b3ac04b85df6db5fcfd63629319a6da2dbff7626",
+      "inputTree": "a45872f734862125a77573e521752e92fe690720",
+      "sourceRef": "run:../llm-runs/blizzard-fishing-port-diorama/deepseek-v4.1-flash-1214-max",
+      "sourceCommit": "0b53cb095d12cb56a4f869d78f1776f8f2e59821",
+      "sourceTree": "ce9d49c713f2714ecfabd02255143dae35eb434a",
+      "archiveTag": "candidate/blizzard-fishing-port-diorama/deepseek-v4.1-flash-1214-max",
+      "destination": "tasks/blizzard-fishing-port-diorama/solutions/deepseek-v4.1-flash-1214-max",
+      "resultReport": "tasks/blizzard-fishing-port-diorama/solutions/deepseek-v4.1-flash-1214-max/RESULTS.md"
     }
   ]
 }
