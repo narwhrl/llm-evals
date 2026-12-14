@@ -240,7 +240,7 @@ function buildOne({ ref, task, model, standalone }) {
       : "npm install --no-audit --no-fund";
     run(install, solution);
     SITES.forEach((site, i) => {
-      run(`npm run build -- --base=${site.base}${task}/${model}/ --outDir=${quote(fwd(outDirs[i]))} --emptyOutDir`, solution);
+      run(`npm run build -- --base ${site.base}${task}/${model}/ --outDir ${quote(fwd(outDirs[i]))} --emptyOutDir`, solution);
       if (!existsSync(join(outDirs[i], "index.html"))) throw new Error("构建后没有生成 index.html");
     });
     const { bytes, files } = dirSize(outDirs[0]);
